@@ -474,6 +474,113 @@ router.get(['/:seasonId/registration'],checkAuthenticated, async (req, res, next
         console.error('Error:', err)
     }
 })
+
+router.get('/:seasonId/leagues/add', async (req, res) => {
+    try {
+        // const seasonId = req.params.seasonId;
+
+        // Get the season
+        const season = await pool.request()
+        .input('seasonId', sql.Int, req.params.seasonId)
+        .query(`
+            SELECT seasonId, seasonName
+            FROM seasons
+            WHERE seasonId = @seasonId
+        `);
+
+        if (season.recordset.length === 0) {
+            return res.status(404).send('Season not found');
+        }
+
+        // Get leagues not already associated with this season
+        const leagues = await pool.request()
+        .input('seasonId', sql.Int, req.params.seasonId)
+        .query(`
+            SELECT l.leagueId, l.name as leagueName, l.abbreviation
+            FROM leagues l
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM league_season ls
+                WHERE ls.leagueId = l.leagueId
+                AND ls.seasonId = @seasonId
+            )
+            ORDER BY l.name
+        `);
+
+        res.render('addSeasonLeague.ejs', {
+            season: season.recordset[0],
+            leagues: leagues.recordset
+        });
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).send('Error loading leagues');
+    }
+});
+router.post('/:seasonId/leagues/addExisting', async (req, res) => {
+    try {
+        const seasonId = req.params.seasonId;
+        const leagueId = req.body.leagueId;
+
+        await db.query(`
+            IF NOT EXISTS (
+                SELECT 1
+                FROM league_season
+                WHERE leagueId = @leagueId
+                AND seasonId = @seasonId
+            )
+            BEGIN
+                INSERT INTO league_season (leagueId, seasonId)
+                VALUES (@leagueId, @seasonId)
+            END
+        `, {
+            leagueId: leagueId,
+            seasonId: seasonId
+        });
+
+        res.redirect(`/seasons/${seasonId}/leagues`);
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).send('Error adding league to season');
+    }
+});
+
+router.post('/:seasonId/leagues/addNew', async (req, res) => {
+    try {
+        const seasonId = req.params.seasonId;
+        const { leagueName, abbreviation, color } = req.body;
+
+        // Insert the new league
+        const result = await db.query(`
+            INSERT INTO leagues (leagueName, abbreviation, color)
+            OUTPUT INSERTED.leagueId
+            VALUES (@leagueName, @abbreviation, @color)
+        `, {
+            leagueName: leagueName,
+            abbreviation: abbreviation,
+            color: color,
+        });
+
+        const leagueId = result.recordset[0].leagueId;
+
+        // Associate the new league with the season
+        await db.query(`
+            INSERT INTO league_season (leagueId, seasonId)
+            VALUES (@leagueId, @seasonId)
+        `, {
+            leagueId: leagueId,
+            seasonId: seasonId
+        });
+
+        res.redirect(`/seasons/${seasonId}/leagues`);
+
+    } catch (err) {
+        console.error(err);
+        res.status(500).send('Error creating league');
+    }
+});
+
 router.get('/:seasonId/leagues/:leagueId/teams/:teamId/roster', async (req,res, next)=>{
     try{
         if (req.isAuthenticated()) {
@@ -643,10 +750,14 @@ router.get('/:seasonId/leagues', async (req,res, next)=>{
              from leagues as l
             left join league_season as ls on l.leagueId=ls.leagueId
             where seasonId = @seasonId
+
+            select * from seasons
+            where seasonId = @seasonId
         `)
-        data.leagues = result.recordset
-        console.log(data.leagues)
-        res.render('index.ejs',{data: data}) 
+        data.leagues = result.recordsets[0]
+        data.season = result.recordsets[1][0]
+        console.log(data.season.seasonName)
+        res.render('seasonLeagues.ejs',{data: data}) 
     }catch(err){
         next(err)
     }

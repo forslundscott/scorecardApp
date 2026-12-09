@@ -1,0 +1,88 @@
+
+<h2>Add League to <%= season.seasonName %></h2>
+
+<div class="textCenter">
+
+    <h3>Add an Existing League</h3>
+
+    <% if (leagues.length > 0) { %>
+
+        <form action="/seasons/<%= season.seasonId %>/leagues/addExisting"
+              method="POST">
+
+            <select name="leagueId"
+                    class="primaryStyle"
+                    style="font-size: 100%;"
+                    required>
+
+                <option value="">Select a League</option>
+
+                <% for (let i = 0; i < leagues.length; i++) { %>
+                    <option value="<%= leagues[i].leagueId %>">
+                        <%= leagues[i].leagueName %>
+                        (<%= leagues[i].abbreviation %>)
+                    </option>
+                <% } %>
+
+            </select>
+
+            <br><br>
+
+            <button type="submit"
+                    class="itemFormat primaryStyle"
+                    style="font-size: 150%;">
+                Add Existing League
+            </button>
+
+        </form>
+
+    <% } else { %>
+
+        <p>All existing leagues are already associated with this season.</p>
+
+    <% } %>
+
+    <hr>
+
+    <h3>Create a New League</h3>
+
+    <form action="/seasons/<%= season.seasonId %>/leagues/addNew"
+          method="POST">
+
+        <input type="text"
+               name="leagueName"
+               placeholder="Full League Name"
+               required>
+
+        <br><br>
+
+        <input type="text"
+               name="abbreviation"
+               placeholder="Abbreviation"
+               required>
+
+        <br><br>
+
+        <div class="primaryStyle" style="font-size: 100%;">
+            Color:
+            <br>
+            <input type="color" name="color" required>
+        </div>
+
+        <br><br>
+
+        <button type="submit"
+                class="itemFormat primaryStyle"
+                style="font-size: 150%;">
+            Create New League
+        </button>
+
+    </form>
+
+    <br>
+
+    <a href="/seasons/<%= season.seasonId %>/leagues">
+        Cancel
+    </a>
+
+</div>
