@@ -246,17 +246,52 @@ router.get(['/completedGames'], async (req,res, next)=>{
         }
         const result = await pool.request()
         .query(`
-            Select gl.* from gamesList(1) as gl
-            left join seasons as s on gl.season=s.seasonId
-            where s.active=1
-            union all 
-            Select gl.* from gamesList(2)as gl
-            left join seasons as s on gl.season=s.seasonId
-            where s.active=1
-            order by startUnixTime, location 
+            SELECT 
+                g.*
+                ,t1.color AS Team1Color
+                ,t2.color AS Team2Color
+                ,t1.abbreviation AS team1abbreviation
+                ,t2.abbreviation AS team2abbreviation
+                ,l.color AS LeagueColor
+
+                ,gr1.result AS Team1Result
+                ,gr2.result AS Team2Result
+
+                ,CASE 
+                    WHEN gr1.result = 'Win' THEN t1.fullName
+                    WHEN gr2.result = 'Win' THEN t2.fullName
+                    ELSE NULL
+                END AS winnerName
+
+                ,CASE 
+                    WHEN gr1.result = 'Tie' OR gr2.result = 'Tie' THEN 1
+                    ELSE 0
+                END AS isTie
+
+            FROM [scorecard].[dbo].[games] AS g 
+
+            LEFT JOIN teams AS t1 
+                ON g.Team1_ID = t1.teamId
+
+            LEFT JOIN teams AS t2 
+                ON g.Team2_ID = t2.teamId
+
+            LEFT JOIN leagues AS l 
+                ON g.leagueId = l.leagueId
+
+            LEFT JOIN gameResults AS gr1
+                ON g.Event_ID = gr1.Event_ID
+                AND g.Team1_ID = gr1.teamId
+
+            LEFT JOIN gameResults AS gr2
+                ON g.Event_ID = gr2.Event_ID
+                AND g.Team2_ID = gr2.teamId
+
+            WHERE g.[Status] IN (1,2)
+            ORDER BY g.startUnixTime DESC, g.location 
             `)
         data.games = result.recordsets[0]
-        res.render('index.ejs',{data: data})
+        res.render('completedGames.ejs',{data: data})
     }catch(err){
         next(err)
     }

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+    <link rel="preload" href="/styles.css" as="style" />
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="icon" href="/GLOSLogo.png">
+    <title>Scorecard</title>
+    
+</head>
+<body>
+    <header class="header" >
+        <div id="pageName" class="headerText">
+            Completed Games
+        </div>
+    </header>
+        
+        <div id="innerBody"  >
+            <div id="content">
+                <div id="<%= %>" class="singleColumn">
+                    <div class="fielderColumn dragColumn" style="<%= data.page.includes('activeGame') ? 'height: calc(100% - 10vh)' : '' %>">
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <% for(let i=0; i< data.games.length; i++) {%>
+                            <% game = data.games[i] %>
+                            <% console.log(game) %>
+                            <form class="" action="/games/activeGame/<%= game.Event_ID %>" method="get">
+                                   
+                                    <button class="playerButton" onclick="">
+                                <div class="itemFormat primaryStyle" style="border-style:solid; border-width: thick; border-color: <%-game.LeagueColor%>; background-image: linear-gradient(90deg, <%=game.Team1Color %> 2.5%, black 12.5%, black 87.5%, <%=game.Team2Color %> 97.5%);">
+                                    <div class="playerTag">
+                                        <div class="playerName" style="text-align: center;">
+                                            <%= game.team1abbreviation %>
+                                            vs
+                                            <%= game.team2abbreviation %>
+                                        </div>
+                                    </div>
+                                    <div class="statContainer">  
+                                        <%const tempDate = new Date()
+                                        tempDate.setTime(game.startUnixTime) %>
+                                        <div class="gameInfo"><%= game.Location %></div>
+                                        <div class="gameInfo"><%= tempDate.toLocaleString('en-US', {
+                                            timeZone: 'America/New_York', // Setting timezone to EST
+                                            hour: 'numeric',
+                                            minute: '2-digit'
+                                        }) %></div>
+                                        <div class="gameInfo"><%= tempDate.toLocaleString('en-US', {
+                                            timeZone: 'America/New_York', // Setting timezone to EST
+                                            month: '2-digit',
+                                            day: '2-digit'
+                                        }) %></div>
+                                    </div> 
+                                    <br>
+                                    <div class="playerTag">
+                                        <div class="playerName" style="text-align: center;">
+                                            <%= game.isTie == 1 ? 'Tie' : 'Winner: ' + game.winnerName%>
+                                            <br>
+                                            <%= game.forfeitTeamId > 0 ? 'By Forfeit' : 'In Regulation Time'%>
+                                        </div>
+                                    </div>   
+                                
+                                           
+                                    
+                                </div>
+                                </button>
+                            </form>
+                        <% } %>
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+        <%- include('footer', {data: data}); %>
+        <div id="formBackground" style="display: none; touch-action: none;" onclick="closeForm()"></div>
+            <%- include('newPlayerForm'); %>
+            <%- include('teamForm'); %>
+            <%- include('eventForm'); %> 
+            <%#- include('timerForm'); %> 
+            <%- include('gameInfoForm'); %>
+            <%- include('playerSearchForm'); %>
+            <%#- include('userSearchForm'); %>
+            <%- include('managementForm'); %>
+        
+        <script src="/main.js" ></script>
+        
+</body>
+</html>
